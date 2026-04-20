@@ -27,6 +27,14 @@ if typing.TYPE_CHECKING:
 _registry = {}  # type: dict[str, list[SchemaType]]
 
 
+def _get_class_fullpath(classname: str, cls: SchemaType) -> str:
+    module = cls.__module__
+    qualname = getattr(cls, "__qualname__", classname)
+    if "<locals>" in qualname:
+        qualname = classname
+    return f"{module}.{qualname}"
+
+
 def register(classname: str, cls: SchemaType) -> None:
     """Add a class to the registry of serializer classes. When a class is
     registered, an entry for both its classname and its full, module-qualified
@@ -48,10 +56,8 @@ def register(classname: str, cls: SchemaType) -> None:
     """
     # Module where the class is located
     module = cls.__module__
-    # Full module path to the class using qualified name for better
-    # disambiguation of classes defined in nested scopes
-    qualname = getattr(cls, "__qualname__", classname)
-    fullpath = f"{module}.{qualname}"
+    # Full module path to the class
+    fullpath = _get_class_fullpath(classname, cls)
     # If the class is already registered; need to check if the entries are
     # in the same module as cls to avoid having multiple instances of the same
     # class in the registry
@@ -96,15 +102,14 @@ def unregister(classname: str) -> None:
         if short_name in _registry:
             _registry[short_name] = [
                 cls for cls in _registry[short_name]
-                if f"{cls.__module__}.{getattr(cls, '__qualname__', short_name)}" != classname
+                if _get_class_fullpath(short_name, cls) != classname
             ]
             if not _registry[short_name]:
                 del _registry[short_name]
     else:
         # Removing by short name: also remove all corresponding fullpath entries
         for cls in classes:
-            qualname = getattr(cls, "__qualname__", classname)
-            fullpath = f"{cls.__module__}.{qualname}"
+            fullpath = _get_class_fullpath(classname, cls)
             _registry.pop(fullpath, None)
 
 
