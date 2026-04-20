@@ -27,6 +27,16 @@ if typing.TYPE_CHECKING:
 _registry = {}  # type: dict[str, list[SchemaType]]
 
 
+def _get_fullpaths(classname: str, cls: SchemaType) -> tuple[str, ...]:
+    module = cls.__module__
+    fullpath = f"{module}.{classname}"
+    qualname = getattr(cls, "__qualname__", classname)
+    qualified_fullpath = f"{module}.{qualname}"
+    if qualified_fullpath == fullpath:
+        return (fullpath,)
+    return fullpath, qualified_fullpath
+
+
 def register(classname: str, cls: SchemaType) -> None:
     """Add a class to the registry of serializer classes. When a class is
     registered, an entry for both its classname and its full, module-qualified
@@ -48,10 +58,6 @@ def register(classname: str, cls: SchemaType) -> None:
     """
     # Module where the class is located
     module = cls.__module__
-    # Full module path to the class using qualified name for better
-    # disambiguation of classes defined in nested scopes
-    qualname = getattr(cls, "__qualname__", classname)
-    fullpath = f"{module}.{qualname}"
     # If the class is already registered; need to check if the entries are
     # in the same module as cls to avoid having multiple instances of the same
     # class in the registry
@@ -62,12 +68,14 @@ def register(classname: str, cls: SchemaType) -> None:
     elif classname not in _registry:
         _registry[classname] = [cls]
 
-    # Also register the full path
-    if fullpath not in _registry:
-        _registry.setdefault(fullpath, []).append(cls)
-    else:
-        # If fullpath does exist, replace existing entry
-        _registry[fullpath] = [cls]
+    # Also register the full path. The historical public lookup path uses the
+    # class name, while the qualified name keeps nested-scope classes addressable.
+    for fullpath in _get_fullpaths(classname, cls):
+        if fullpath not in _registry:
+            _registry.setdefault(fullpath, []).append(cls)
+        else:
+            # If fullpath does exist, replace existing entry
+            _registry[fullpath] = [cls]
 
 
 def unregister(classname: str) -> None:
@@ -92,20 +100,21 @@ def unregister(classname: str) -> None:
 
     # If classname is a fullpath (contains dot), also clean up the short name entry
     if "." in classname:
-        short_name = classname.rsplit(".", 1)[1]
-        if short_name in _registry:
-            _registry[short_name] = [
-                cls for cls in _registry[short_name]
-                if f"{cls.__module__}.{getattr(cls, '__qualname__', short_name)}" != classname
-            ]
-            if not _registry[short_name]:
-                del _registry[short_name]
+        for cls in classes:
+            short_name = cls.__name__
+            if short_name in _registry:
+                _registry[short_name] = [
+                    each for each in _registry[short_name] if each is not cls
+                ]
+                if not _registry[short_name]:
+                    del _registry[short_name]
+            for fullpath in _get_fullpaths(short_name, cls):
+                _registry.pop(fullpath, None)
     else:
         # Removing by short name: also remove all corresponding fullpath entries
         for cls in classes:
-            qualname = getattr(cls, "__qualname__", classname)
-            fullpath = f"{cls.__module__}.{qualname}"
-            _registry.pop(fullpath, None)
+            for fullpath in _get_fullpaths(classname, cls):
+                _registry.pop(fullpath, None)
 
 
 def is_registered(classname: str) -> bool:

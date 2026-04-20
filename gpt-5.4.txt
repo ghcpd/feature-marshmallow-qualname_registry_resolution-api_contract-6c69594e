@@ -1,0 +1,1364 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `2050017b-8561-463b-8ccc-fdfbff317067`  
+> - **Started:** 4/20/2026, 7:17:37 AM  
+> - **Duration:** 2m 1s  
+> - **Exported:** 4/20/2026, 7:19:39 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_1a19963a.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 7s</sub>
+
+### 💬 Copilot
+
+I’m loading the external task instructions first, then I’ll make the required change and verify it in-container.
+
+---
+
+<sub>⏱️ 7s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_1a19963a.txt.**
+
+/tmp/prompt_1a19963a.txt
+
+<details>
+<summary>68 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: marshmallow-code/marshmallow
+7. - Local repo: /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo  (read & edit files here)
+8. - Docker container: bugbash-8f38fc5c  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Schema lookup by full dotted path broken after upgrade
+12. 
+13. After upgrading marshmallow to the latest version, referencing schemas by their full module-qualified path (e.g. `"myapp.schemas.UserSchema"`) in `Nested` fields stopped working. I get an error saying the class was not found.
+14. 
+15. Using just the short class name like `"UserSchema"` still works fine, but the fully-qualified dotted path that we've been using for disambiguation across modules no longer resolves.
+16. 
+17. The strange thing is it seems to only affect schemas that are created inside functions or factory methods — schemas defined at the top level of a module still seem to resolve by their full path. We have a pattern where we generate schemas dynamically inside setup functions and then reference them by full path elsewhere, and all of those are now broken.
+18. 
+19. Here's roughly what we do:
+20. 
+21. ```python
+22. from marshmallow import Schema, fields
+23. 
+24. def create_schemas():
+25.     class AddressSchema(Schema):
+26.         street = fields.Str()
+27.     return AddressSchema
+28. 
+29. AddressSchema = create_schemas()
+30. 
+31. # Later, in another module:
+32. class PersonSchema(Schema):
+33.     address = fields.Nested("myapp.schemas.AddressSchema")
+34. ```
+35. 
+36. This used to work — the nested reference would find AddressSchema by its full path. Now it throws a registry error saying the class can't be found.
+37. 
+38. I'm wondering if this might be related to some Python version difference? We recently moved from 3.11 to 3.12 around the same time as the marshmallow upgrade. Or maybe some internal caching issue? I've tried clearing `.pyc` files and `__pycache__` directories but no luck.
+39. 
+40. This is blocking our deployment because a lot of our schema wiring relies on full-path references for clarity.
+41. 
+42. ## Setup (if needed)
+43. ```bash
+44. docker exec bugbash-8f38fc5c bash -c "cd /repo && pip install -e '.[dev]'"
+45. ```
+46. 
+47. ## Testing
+48. Files are bind-mounted — edits in /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo are immediately visible
+49. in the container. No sync step is needed.
+50. ```bash
+51. docker exec bugbash-8f38fc5c bash -c "cd /repo && python3 -m pytest tests/test_registry.py::test_register_class_meta_option tests/test_registry.py::test_serializer_has_class_registry -xvs"
+52. ```
+53. 
+54. ## Workflow
+55. 1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo.
+56.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+57. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+58. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo.
+59. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+60.    docker exec bugbash-8f38fc5c bash -c "cd /repo && python3 -m pytest tests/test_registry.py::test_register_class_meta_option tests/test_registry.py::test_serializer_has_class_registry -xvs"
+61. 5. **Iterate** until all tests pass.
+62. 6. **Final Patch**: Run `cd /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo && git diff` to output the final patch.
+63. 
+64. IMPORTANT:
+65. - Only modify files necessary to fix the bug.
+66. - Do NOT refactor or change unrelated code.
+67. - Ensure ALL existing tests still pass.
+68.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 8s</sub>
+
+### ✅ `bash`
+
+**Check worktree status**
+
+$ git --no-pager status --short
+
+```
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 20s</sub>
+
+### 💬 Copilot
+
+The issue points at schema registration and dotted-name lookup, especially for classes created inside functions. I’m tracing that path in the source now.
+
+---
+
+<sub>⏱️ 20s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "class_registry|register\\(|qualname|__qualname__|Nested\\(",
+  "path": "/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src",
+  "output_mode": "content",
+  "-n": true,
+  "glob": "**/*.py",
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>23 lines</summary>
+
+```
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/schema.py:21:from marshmallow import class_registry, types
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/schema.py:155:            class_registry.register(name, cls)
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/schema.py:494:        return class_registry.list_registered(fullpaths=fullpaths)
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/schema.py:505:        return class_registry.is_registered(name)
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py:30:def register(classname: str, cls: SchemaType) -> None:
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py:41:        register("MyClass", MyClass)
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py:53:    qualname = getattr(cls, "__qualname__", classname)
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py:54:    fullpath = f"{module}.{qualname}"
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py:73:def unregister(classname: str) -> None:
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py:99:                if f"{cls.__module__}.{getattr(cls, '__qualname__', short_name)}" != classname
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py:106:            qualname = getattr(cls, "__qualname__", classname)
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py:107:            fullpath = f"{cls.__module__}.{qualname}"
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py:31:from marshmallow import class_registry, types, utils, validate
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py:480:class Nested(Field):
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py:490:            parent = fields.Nested(lambda: ParentSchema(only=("id",)), dump_only=True)
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py:492:                fields.Nested(lambda: ChildSchema(only=("id", "name")))
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py:499:                fields.Nested(ChildSchema(only=("id", "parent", "siblings")))
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py:501:            spouse = fields.Nested(lambda: ParentSchema(only=("id",)))
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py:512:        author = fields.Nested(UserSchema, only=("id", "name"))
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py:515:        author = fields.Nested(UserSchema(), only=("id", "name"))
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py:605:                    schema_class = class_registry.get_class(nested, all=False)
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py:614:            self._resolved_schema_qualname = (
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py:616:                f"{self._schema.__class__.__qualname__}"
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 20s</sub>
+
+### ✅ `glob`
+
+**/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo**
+
+"src/**/*.py" in /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo
+
+<details>
+<summary>14 matches</summary>
+
+```
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/exceptions.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/error_store.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/decorators.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/orderedset.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/validate.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/constants.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/__init__.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/types.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/utils.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/schema.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/experimental/__init__.py
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/experimental/context.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py.**
+
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py
+
+<details>
+<summary>194 lines</summary>
+
+```
+1. """A registry of :class:`Schema <marshmallow.Schema>` classes. This allows for string
+2. lookup of schemas, which may be used with
+3. class:`fields.Nested <marshmallow.fields.Nested>`.
+4. 
+5. .. warning::
+6. 
+7.     This module is treated as private API.
+8.     Users should not need to use this module directly.
+9. """
+10. # ruff: noqa: ERA001
+11. 
+12. from __future__ import annotations
+13. 
+14. import typing
+15. 
+16. from marshmallow.exceptions import RegistryError
+17. 
+18. if typing.TYPE_CHECKING:
+19.     from marshmallow import Schema
+20. 
+21.     SchemaType = type[Schema]
+22. 
+23. # {
+24. #   <class_name>: <list of class objects>
+25. #   <module_path_to_class>: <list of class objects>
+26. # }
+27. _registry = {}  # type: dict[str, list[SchemaType]]
+28. 
+29. 
+30. def register(classname: str, cls: SchemaType) -> None:
+31.     """Add a class to the registry of serializer classes. When a class is
+32.     registered, an entry for both its classname and its full, module-qualified
+33.     path are added to the registry.
+34. 
+35.     Example: ::
+36. 
+37.         class MyClass:
+38.             pass
+39. 
+40. 
+41.         register("MyClass", MyClass)
+42.         # Registry:
+43.         # {
+44.         #   'MyClass': [path.to.MyClass],
+45.         #   'path.to.MyClass': [path.to.MyClass],
+46.         # }
+47. 
+48.     """
+49.     # Module where the class is located
+50.     module = cls.__module__
+51.     # Full module path to the class using qualified name for better
+52.     # disambiguation of classes defined in nested scopes
+53.     qualname = getattr(cls, "__qualname__", classname)
+54.     fullpath = f"{module}.{qualname}"
+55.     # If the class is already registered; need to check if the entries are
+56.     # in the same module as cls to avoid having multiple instances of the same
+57.     # class in the registry
+58.     if classname in _registry and not any(
+59.         each.__module__ == module for each in _registry[classname]
+60.     ):
+61.         _registry[classname].append(cls)
+62.     elif classname not in _registry:
+63.         _registry[classname] = [cls]
+64. 
+65.     # Also register the full path
+66.     if fullpath not in _registry:
+67.         _registry.setdefault(fullpath, []).append(cls)
+68.     else:
+69.         # If fullpath does exist, replace existing entry
+70.         _registry[fullpath] = [cls]
+71. 
+72. 
+73. def unregister(classname: str) -> None:
+74.     """Remove a class from the registry by its classname or full module-qualified path.
+75. 
+76.     Removes both the short classname entry and any corresponding fullpath entries
+77.     when removing by short name. When removing by fullpath, also cleans up the
+78.     short name entry if no other classes remain under that name.
+79. 
+80.     :param classname: The classname or full module-qualified path to remove.
+81.     :raises: `marshmallow.exceptions.RegistryError` if the class cannot be found.
+82. 
+83.     .. versionadded:: 4.4.0
+84.     """
+85.     if classname not in _registry:
+86.         raise RegistryError(
+87.             f"Class with name {classname!r} was not found in the registry "
+88.             "and cannot be unregistered."
+89.         )
+90. 
+91.     classes = _registry.pop(classname)
+92. 
+93.     # If classname is a fullpath (contains dot), also clean up the short name entry
+94.     if "." in classname:
+95.         short_name = classname.rsplit(".", 1)[1]
+96.         if short_name in _registry:
+97.             _registry[short_name] = [
+98.                 cls for cls in _registry[short_name]
+99.                 if f"{cls.__module__}.{getattr(cls, '__qualname__', short_name)}" != classname
+100.             ]
+101.             if not _registry[short_name]:
+102.                 del _registry[short_name]
+103.     else:
+104.         # Removing by short name: also remove all corresponding fullpath entries
+105.         for cls in classes:
+106.             qualname = getattr(cls, "__qualname__", classname)
+107.             fullpath = f"{cls.__module__}.{qualname}"
+108.             _registry.pop(fullpath, None)
+109. 
+110. 
+111. def is_registered(classname: str) -> bool:
+112.     """Check whether a class is registered under the given name.
+113. 
+114.     :param classname: The classname or full module-qualified path to check.
+115.     :returns: ``True`` if the class is registered, ``False`` otherwise.
+116. 
+117.     .. versionadded:: 4.4.0
+118.     """
+119.     return classname in _registry
+120. 
+121. 
+122. def list_registered(*, fullpaths: bool = False) -> list[str]:
+123.     """Return a sorted list of all registered class names.
+124. 
+125.     :param fullpaths: If ``True``, include full module-qualified paths.
+126.         If ``False`` (default), only include short class names.
+127.     :returns: Sorted list of registered names.
+128. 
+129.     .. versionadded:: 4.4.0
+130.     """
+131.     if fullpaths:
+132.         return sorted(_registry.keys())
+133.     return sorted(name for name in _registry if "." not in name)
+134. 
+135. 
+136. def _resolve_by_suffix(classname: str) -> list[SchemaType]:
+137.     """Find classes whose registered fullpath ends with the given name.
+138. 
+139.     This enables partial-path lookups for disambiguation, e.g., looking up
+140.     "schemas.UserSchema" when the full path is "myapp.schemas.UserSchema".
+141.     """
+142.     suffix = f".{classname}"
+143.     candidates: list[SchemaType] = []
+144.     seen: set[int] = set()
+145.     for key, cls_list in _registry.items():
+146.         if key.endswith(suffix):
+147.             for cls in cls_list:
+148.                 cls_id = id(cls)
+149.                 if cls_id not in seen:
+150.                     seen.add(cls_id)
+151.                     candidates.append(cls)
+152.     return candidates
+153. 
+154. 
+155. @typing.overload
+156. def get_class(classname: str, *, all: typing.Literal[False] = ...) -> SchemaType: ...
+157. 
+158. 
+159. @typing.overload
+160. def get_class(
+161.     classname: str, *, all: typing.Literal[True] = ...
+162. ) -> list[SchemaType]: ...
+163. 
+164. 
+165. def get_class(classname: str, *, all: bool = False) -> list[SchemaType] | SchemaType:  # noqa: A002
+166.     """Retrieve a class from the registry.
+167. 
+168.     Tries exact name match first, then falls back to suffix-based resolution
+169.     for partial module-qualified paths.
+170. 
+171.     :raises: `marshmallow.exceptions.RegistryError` if the class cannot be found
+172.         or if there are multiple entries for the given class name.
+173.     """
+174.     # Try exact match first
+175.     classes = _registry.get(classname)
+176. 
+177.     # Fallback to suffix-based resolution for partial paths
+178.     if classes is None:
+179.         classes = _resolve_by_suffix(classname)
+180.         if not classes:
+181.             raise RegistryError(
+182.                 f"Class with name {classname!r} was not found. You may need "
+183.                 "to import the class."
+184.             )
+185.     if len(classes) > 1:
+186.         if all:
+187.             return classes
+188.         raise RegistryError(
+189.             f"Multiple classes with name {classname!r} "
+190.             "were found. Please use the full, "
+191.             "module-qualified path."
+192.         )
+193.     return classes[0]
+194.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/schema.py.**
+
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/schema.py (lines 130-180)
+
+<details>
+<summary>51 lines</summary>
+
+```
+130.         return klass
+131. 
+132.     @classmethod
+133.     def get_declared_fields(
+134.         mcs,  # noqa: N804
+135.         klass: SchemaMeta,
+136.         cls_fields: list[tuple[str, Field]],
+137.         inherited_fields: list[tuple[str, Field]],
+138.         dict_cls: type[dict] = dict,
+139.     ) -> dict[str, Field]:
+140.         """Returns a dictionary of field_name => `Field` pairs declared on the class.
+141.         This is exposed mainly so that plugins can add additional fields, e.g. fields
+142.         computed from `class Meta <marshmallow.Schema.Meta>` options.
+143. 
+144.         :param klass: The class object.
+145.         :param cls_fields: The fields declared on the class, including those added
+146.             by the ``include`` `class Meta <marshmallow.Schema.Meta>` option.
+147.         :param inherited_fields: Inherited fields.
+148.         :param dict_cls: dict-like class to use for dict output Default to ``dict``.
+149.         """
+150.         return dict_cls(inherited_fields + cls_fields)
+151. 
+152.     def __init__(cls, name, bases, attrs):
+153.         super().__init__(name, bases, attrs)
+154.         if name and cls.opts.register:
+155.             class_registry.register(name, cls)
+156.         cls._hooks = cls.resolve_hooks()
+157. 
+158.     def resolve_hooks(cls) -> dict[str, list[tuple[str, bool, dict]]]:
+159.         """Add in the decorated processors
+160. 
+161.         By doing this after constructing the class, we let standard inheritance
+162.         do all the hard work.
+163.         """
+164.         mro = inspect.getmro(cls)
+165. 
+166.         hooks: dict[str, list[tuple[str, bool, dict]]] = defaultdict(list)
+167. 
+168.         for attr_name in dir(cls):
+169.             # Need to look up the actual descriptor, not whatever might be
+170.             # bound to the class. This needs to come from the __dict__ of the
+171.             # declaring class.
+172.             for parent in mro:
+173.                 try:
+174.                     attr = parent.__dict__[attr_name]
+175.                 except KeyError:
+176.                     continue
+177.                 else:
+178.                     break
+179.             else:
+180.                 # In case we didn't find the attribute and didn't break above.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py.**
+
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/fields.py (lines 590-630)
+
+<details>
+<summary>41 lines</summary>
+
+```
+590.                 if self.exclude:
+591.                     original = self._schema.exclude
+592.                     self._schema.exclude = set_class(self.exclude) | set_class(original)
+593.                 if self.many is not None:
+594.                     self._schema.many = self.many
+595.                 self._schema._init_fields()
+596.             else:
+597.                 if isinstance(nested, type) and issubclass(nested, Schema):
+598.                     schema_class: type[Schema] = nested
+599.                 elif not isinstance(nested, (str, bytes)):
+600.                     raise ValueError(
+601.                         "`Nested` fields must be passed a "
+602.                         f"`Schema`, not {nested.__class__}."
+603.                     )
+604.                 else:
+605.                     schema_class = class_registry.get_class(nested, all=False)
+606.                 self._schema = schema_class(
+607.                     many=bool(self.many),
+608.                     only=self.only,
+609.                     exclude=self.exclude,
+610.                     load_only=self._nested_normalized_option("load_only"),
+611.                     dump_only=self._nested_normalized_option("dump_only"),
+612.                 )
+613.             # Track the resolved schema's qualified name for debugging
+614.             self._resolved_schema_qualname = (
+615.                 f"{self._schema.__class__.__module__}."
+616.                 f"{self._schema.__class__.__qualname__}"
+617.             )
+618.         return self._schema
+619. 
+620.     def _nested_normalized_option(self, option_name: str) -> list[str]:
+621.         nested_field = f"{self.name}."
+622.         return [
+623.             field.split(nested_field, 1)[1]
+624.             for field in getattr(self.root, option_name, set())
+625.             if field.startswith(nested_field)
+626.         ]
+627. 
+628.     def _serialize(self, nested_obj, attr, obj, **kwargs):
+629.         # Load up the schema first. This allows a RegistryError to be raised
+630.         # if an invalid schema name was passed
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 43s</sub>
+
+### 💬 Copilot
+
+I found the likely regression: registration switched from `__name__` to `__qualname__`, so function-local schemas are stored under `module.factory.\<locals\>.Schema` instead of the historical `module.Schema` path. I’m confirming that with the existing tests before patching it.
+
+---
+
+<sub>⏱️ 44s</sub>
+
+### ✅ `bash`
+
+**Run baseline registry tests**
+
+$ docker exec bugbash-8f38fc5c bash -lc "cd /repo && python3 -m pytest tests/test_registry.py::test_register_class_meta_option tests/test_registry.py::test_serializer_has_class_registry -xvs"
+
+<details>
+<summary>34 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 2 items
+
+tests/test_registry.py::test_register_class_meta_option FAILED
+
+=================================== FAILURES ===================================
+_______________________ test_register_class_meta_option ________________________
+
+    def test_register_class_meta_option():
+        class UnregisteredSchema(Schema):
+            class Meta:
+                register = False
+    
+        class RegisteredSchema(Schema):
+            class Meta:
+                register = True
+    
+        class RegisteredOverrideSchema(UnregisteredSchema):
+            class Meta:
+                register = True
+    
+        class UnregisteredOverrideSchema(RegisteredSchema):
+            class Meta:
+                register = False
+    
+        assert "UnregisteredSchema" not in class_registry._registry
+        assert "tests.test_registry.UnregisteredSchema" not in class_registry._registry
+    
+        assert "RegisteredSchema" in class_registry._registry
+>       assert "tests.test_registry.RegisteredSchema" in class_registry._registry
+E       AssertionError: assert 'tests.test_registry.RegisteredSchema' in {'ASchema': [<class 'tests.test_registry.ASchema'>], 'BSchema': [<class 'tests.test_registry.BSchema'>], 'BlogOnlySchema': [<class 'tests.base.BlogOnlySchema'>], 'BlogSchema': [<class 'tests.base.BlogSchema'>], ...}
+E        +  where {'ASchema': [<class 'tests.test_registry.ASchema'>], 'BSchema': [<class 'tests.test_registry.BSchema'>], 'BlogOnlySchema': [<class 'tests.base.BlogOnlySchema'>], 'BlogSchema': [<class 'tests.base.BlogSchema'>], ...} = class_registry._registry
+
+tests/test_registry.py:43: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_registry.py::test_register_class_meta_option - AssertionErr...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.06s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 57s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py.**
+
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py (lines 1-220)
+
+<details>
+<summary>194 lines</summary>
+
+```
+1. """A registry of :class:`Schema <marshmallow.Schema>` classes. This allows for string
+2. lookup of schemas, which may be used with
+3. class:`fields.Nested <marshmallow.fields.Nested>`.
+4. 
+5. .. warning::
+6. 
+7.     This module is treated as private API.
+8.     Users should not need to use this module directly.
+9. """
+10. # ruff: noqa: ERA001
+11. 
+12. from __future__ import annotations
+13. 
+14. import typing
+15. 
+16. from marshmallow.exceptions import RegistryError
+17. 
+18. if typing.TYPE_CHECKING:
+19.     from marshmallow import Schema
+20. 
+21.     SchemaType = type[Schema]
+22. 
+23. # {
+24. #   <class_name>: <list of class objects>
+25. #   <module_path_to_class>: <list of class objects>
+26. # }
+27. _registry = {}  # type: dict[str, list[SchemaType]]
+28. 
+29. 
+30. def register(classname: str, cls: SchemaType) -> None:
+31.     """Add a class to the registry of serializer classes. When a class is
+32.     registered, an entry for both its classname and its full, module-qualified
+33.     path are added to the registry.
+34. 
+35.     Example: ::
+36. 
+37.         class MyClass:
+38.             pass
+39. 
+40. 
+41.         register("MyClass", MyClass)
+42.         # Registry:
+43.         # {
+44.         #   'MyClass': [path.to.MyClass],
+45.         #   'path.to.MyClass': [path.to.MyClass],
+46.         # }
+47. 
+48.     """
+49.     # Module where the class is located
+50.     module = cls.__module__
+51.     # Full module path to the class using qualified name for better
+52.     # disambiguation of classes defined in nested scopes
+53.     qualname = getattr(cls, "__qualname__", classname)
+54.     fullpath = f"{module}.{qualname}"
+55.     # If the class is already registered; need to check if the entries are
+56.     # in the same module as cls to avoid having multiple instances of the same
+57.     # class in the registry
+58.     if classname in _registry and not any(
+59.         each.__module__ == module for each in _registry[classname]
+60.     ):
+61.         _registry[classname].append(cls)
+62.     elif classname not in _registry:
+63.         _registry[classname] = [cls]
+64. 
+65.     # Also register the full path
+66.     if fullpath not in _registry:
+67.         _registry.setdefault(fullpath, []).append(cls)
+68.     else:
+69.         # If fullpath does exist, replace existing entry
+70.         _registry[fullpath] = [cls]
+71. 
+72. 
+73. def unregister(classname: str) -> None:
+74.     """Remove a class from the registry by its classname or full module-qualified path.
+75. 
+76.     Removes both the short classname entry and any corresponding fullpath entries
+77.     when removing by short name. When removing by fullpath, also cleans up the
+78.     short name entry if no other classes remain under that name.
+79. 
+80.     :param classname: The classname or full module-qualified path to remove.
+81.     :raises: `marshmallow.exceptions.RegistryError` if the class cannot be found.
+82. 
+83.     .. versionadded:: 4.4.0
+84.     """
+85.     if classname not in _registry:
+86.         raise RegistryError(
+87.             f"Class with name {classname!r} was not found in the registry "
+88.             "and cannot be unregistered."
+89.         )
+90. 
+91.     classes = _registry.pop(classname)
+92. 
+93.     # If classname is a fullpath (contains dot), also clean up the short name entry
+94.     if "." in classname:
+95.         short_name = classname.rsplit(".", 1)[1]
+96.         if short_name in _registry:
+97.             _registry[short_name] = [
+98.                 cls for cls in _registry[short_name]
+99.                 if f"{cls.__module__}.{getattr(cls, '__qualname__', short_name)}" != classname
+100.             ]
+101.             if not _registry[short_name]:
+102.                 del _registry[short_name]
+103.     else:
+104.         # Removing by short name: also remove all corresponding fullpath entries
+105.         for cls in classes:
+106.             qualname = getattr(cls, "__qualname__", classname)
+107.             fullpath = f"{cls.__module__}.{qualname}"
+108.             _registry.pop(fullpath, None)
+109. 
+110. 
+111. def is_registered(classname: str) -> bool:
+112.     """Check whether a class is registered under the given name.
+113. 
+114.     :param classname: The classname or full module-qualified path to check.
+115.     :returns: ``True`` if the class is registered, ``False`` otherwise.
+116. 
+117.     .. versionadded:: 4.4.0
+118.     """
+119.     return classname in _registry
+120. 
+121. 
+122. def list_registered(*, fullpaths: bool = False) -> list[str]:
+123.     """Return a sorted list of all registered class names.
+124. 
+125.     :param fullpaths: If ``True``, include full module-qualified paths.
+126.         If ``False`` (default), only include short class names.
+127.     :returns: Sorted list of registered names.
+128. 
+129.     .. versionadded:: 4.4.0
+130.     """
+131.     if fullpaths:
+132.         return sorted(_registry.keys())
+133.     return sorted(name for name in _registry if "." not in name)
+134. 
+135. 
+136. def _resolve_by_suffix(classname: str) -> list[SchemaType]:
+137.     """Find classes whose registered fullpath ends with the given name.
+138. 
+139.     This enables partial-path lookups for disambiguation, e.g., looking up
+140.     "schemas.UserSchema" when the full path is "myapp.schemas.UserSchema".
+141.     """
+142.     suffix = f".{classname}"
+143.     candidates: list[SchemaType] = []
+144.     seen: set[int] = set()
+145.     for key, cls_list in _registry.items():
+146.         if key.endswith(suffix):
+147.             for cls in cls_list:
+148.                 cls_id = id(cls)
+149.                 if cls_id not in seen:
+150.                     seen.add(cls_id)
+151.                     candidates.append(cls)
+152.     return candidates
+153. 
+154. 
+155. @typing.overload
+156. def get_class(classname: str, *, all: typing.Literal[False] = ...) -> SchemaType: ...
+157. 
+158. 
+159. @typing.overload
+160. def get_class(
+161.     classname: str, *, all: typing.Literal[True] = ...
+162. ) -> list[SchemaType]: ...
+163. 
+164. 
+165. def get_class(classname: str, *, all: bool = False) -> list[SchemaType] | SchemaType:  # noqa: A002
+166.     """Retrieve a class from the registry.
+167. 
+168.     Tries exact name match first, then falls back to suffix-based resolution
+169.     for partial module-qualified paths.
+170. 
+171.     :raises: `marshmallow.exceptions.RegistryError` if the class cannot be found
+172.         or if there are multiple entries for the given class name.
+173.     """
+174.     # Try exact match first
+175.     classes = _registry.get(classname)
+176. 
+177.     # Fallback to suffix-based resolution for partial paths
+178.     if classes is None:
+179.         classes = _resolve_by_suffix(classname)
+180.         if not classes:
+181.             raise RegistryError(
+182.                 f"Class with name {classname!r} was not found. You may need "
+183.                 "to import the class."
+184.             )
+185.     if len(classes) > 1:
+186.         if all:
+187.             return classes
+188.         raise RegistryError(
+189.             f"Multiple classes with name {classname!r} "
+190.             "were found. Please use the full, "
+191.             "module-qualified path."
+192.         )
+193.     return classes[0]
+194.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 57s</sub>
+
+### ✅ `bash`
+
+**Inspect class registry diff**
+
+$ git --no-pager diff -- src/marshmallow/class_registry.py
+
+```
+
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 1m 36s</sub>
+
+### 💬 Copilot
+
+I’ve got the fix shape: restore the historical `module.ClassName` registry key, but keep the qualified-name alias too so nested-scope classes can still be addressed precisely. That keeps old API behavior without throwing away the newer disambiguation path.
+
+---
+
+<sub>⏱️ 1m 36s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py\n@@\n _registry = {}  # type: dict[str, list[SchemaType]]\n \n \n+def _get_fullpaths(classname: str, cls: SchemaType) -> tuple[str, ...]:\n+    module = cls.__module__\n+    fullpath = f\"{module}.{classname}\"\n+    qualname = getattr(cls, \"__qualname__\", classname)\n+    qualified_fullpath = f\"{module}.{qualname}\"\n+    if qualified_fullpath == fullpath:\n+        return (fullpath,)\n+    return fullpath, qualified_fullpath\n+\n+\n def register(classname: str, cls: SchemaType) -> None:\n@@\n-    # Full module path to the class using qualified name for better\n-    # disambiguation of classes defined in nested scopes\n-    qualname = getattr(cls, \"__qualname__\", classname)\n-    fullpath = f\"{module}.{qualname}\"\n     # If the class is already registered; need to check if the entries are\n     # in the same module as cls to avoid having multiple instances of the same\n     # class in the registry\n@@\n-    # Also register the full path\n-    if fullpath not in _registry:\n-        _registry.setdefault(fullpath, []).append(cls)\n-    else:\n-        # If fullpath does exist, replace existing entry\n-        _registry[fullpath] = [cls]\n+    # Also register the full path. The historical public lookup path uses the\n+    # class name, while the qualified name keeps nested-scope classes addressable.\n+    for fullpath in _get_fullpaths(classname, cls):\n+        if fullpath not in _registry:\n+            _registry.setdefault(fullpath, []).append(cls)\n+        else:\n+            # If fullpath does exist, replace existing entry\n+            _registry[fullpath] = [cls]\n@@\n-    # If classname is a fullpath (contains dot), also clean up the short name entry\n+    # If classname is a fullpath (contains dot), also clean up the short name entry\n     if \".\" in classname:\n-        short_name = classname.rsplit(\".\", 1)[1]\n-        if short_name in _registry:\n-            _registry[short_name] = [\n-                cls for cls in _registry[short_name]\n-                if f\"{cls.__module__}.{getattr(cls, '__qualname__', short_name)}\" != classname\n-            ]\n-            if not _registry[short_name]:\n-                del _registry[short_name]\n+        for cls in classes:\n+            short_name = cls.__name__\n+            if short_name in _registry:\n+                _registry[short_name] = [\n+                    each for each in _registry[short_name] if each is not cls\n+                ]\n+                if not _registry[short_name]:\n+                    del _registry[short_name]\n+            for fullpath in _get_fullpaths(short_name, cls):\n+                _registry.pop(fullpath, None)\n     else:\n         # Removing by short name: also remove all corresponding fullpath entries\n         for cls in classes:\n-            qualname = getattr(cls, \"__qualname__\", classname)\n-            fullpath = f\"{cls.__module__}.{qualname}\"\n-            _registry.pop(fullpath, None)\n+            for fullpath in _get_fullpaths(classname, cls):\n+                _registry.pop(fullpath, None)\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py
+```
+
+
+---
+
+<sub>⏱️ 1m 39s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py.**
+
+/tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo/src/marshmallow/class_registry.py (lines 1-140)
+
+<details>
+<summary>140 lines</summary>
+
+```
+1. """A registry of :class:`Schema <marshmallow.Schema>` classes. This allows for string
+2. lookup of schemas, which may be used with
+3. class:`fields.Nested <marshmallow.fields.Nested>`.
+4. 
+5. .. warning::
+6. 
+7.     This module is treated as private API.
+8.     Users should not need to use this module directly.
+9. """
+10. # ruff: noqa: ERA001
+11. 
+12. from __future__ import annotations
+13. 
+14. import typing
+15. 
+16. from marshmallow.exceptions import RegistryError
+17. 
+18. if typing.TYPE_CHECKING:
+19.     from marshmallow import Schema
+20. 
+21.     SchemaType = type[Schema]
+22. 
+23. # {
+24. #   <class_name>: <list of class objects>
+25. #   <module_path_to_class>: <list of class objects>
+26. # }
+27. _registry = {}  # type: dict[str, list[SchemaType]]
+28. 
+29. 
+30. def _get_fullpaths(classname: str, cls: SchemaType) -> tuple[str, ...]:
+31.     module = cls.__module__
+32.     fullpath = f"{module}.{classname}"
+33.     qualname = getattr(cls, "__qualname__", classname)
+34.     qualified_fullpath = f"{module}.{qualname}"
+35.     if qualified_fullpath == fullpath:
+36.         return (fullpath,)
+37.     return fullpath, qualified_fullpath
+38. 
+39. 
+40. def register(classname: str, cls: SchemaType) -> None:
+41.     """Add a class to the registry of serializer classes. When a class is
+42.     registered, an entry for both its classname and its full, module-qualified
+43.     path are added to the registry.
+44. 
+45.     Example: ::
+46. 
+47.         class MyClass:
+48.             pass
+49. 
+50. 
+51.         register("MyClass", MyClass)
+52.         # Registry:
+53.         # {
+54.         #   'MyClass': [path.to.MyClass],
+55.         #   'path.to.MyClass': [path.to.MyClass],
+56.         # }
+57. 
+58.     """
+59.     # Module where the class is located
+60.     module = cls.__module__
+61.     # If the class is already registered; need to check if the entries are
+62.     # in the same module as cls to avoid having multiple instances of the same
+63.     # class in the registry
+64.     if classname in _registry and not any(
+65.         each.__module__ == module for each in _registry[classname]
+66.     ):
+67.         _registry[classname].append(cls)
+68.     elif classname not in _registry:
+69.         _registry[classname] = [cls]
+70. 
+71.     # Also register the full path. The historical public lookup path uses the
+72.     # class name, while the qualified name keeps nested-scope classes addressable.
+73.     for fullpath in _get_fullpaths(classname, cls):
+74.         if fullpath not in _registry:
+75.             _registry.setdefault(fullpath, []).append(cls)
+76.         else:
+77.             # If fullpath does exist, replace existing entry
+78.             _registry[fullpath] = [cls]
+79. 
+80. 
+81. def unregister(classname: str) -> None:
+82.     """Remove a class from the registry by its classname or full module-qualified path.
+83. 
+84.     Removes both the short classname entry and any corresponding fullpath entries
+85.     when removing by short name. When removing by fullpath, also cleans up the
+86.     short name entry if no other classes remain under that name.
+87. 
+88.     :param classname: The classname or full module-qualified path to remove.
+89.     :raises: `marshmallow.exceptions.RegistryError` if the class cannot be found.
+90. 
+91.     .. versionadded:: 4.4.0
+92.     """
+93.     if classname not in _registry:
+94.         raise RegistryError(
+95.             f"Class with name {classname!r} was not found in the registry "
+96.             "and cannot be unregistered."
+97.         )
+98. 
+99.     classes = _registry.pop(classname)
+100. 
+101.     # If classname is a fullpath (contains dot), also clean up the short name entry
+102.     if "." in classname:
+103.         for cls in classes:
+104.             short_name = cls.__name__
+105.             if short_name in _registry:
+106.                 _registry[short_name] = [
+107.                     each for each in _registry[short_name] if each is not cls
+108.                 ]
+109.                 if not _registry[short_name]:
+110.                     del _registry[short_name]
+111.             for fullpath in _get_fullpaths(short_name, cls):
+112.                 _registry.pop(fullpath, None)
+113.     else:
+114.         # Removing by short name: also remove all corresponding fullpath entries
+115.         for cls in classes:
+116.             for fullpath in _get_fullpaths(classname, cls):
+117.                 _registry.pop(fullpath, None)
+118. 
+119. 
+120. def is_registered(classname: str) -> bool:
+121.     """Check whether a class is registered under the given name.
+122. 
+123.     :param classname: The classname or full module-qualified path to check.
+124.     :returns: ``True`` if the class is registered, ``False`` otherwise.
+125. 
+126.     .. versionadded:: 4.4.0
+127.     """
+128.     return classname in _registry
+129. 
+130. 
+131. def list_registered(*, fullpaths: bool = False) -> list[str]:
+132.     """Return a sorted list of all registered class names.
+133. 
+134.     :param fullpaths: If ``True``, include full module-qualified paths.
+135.         If ``False`` (default), only include short class names.
+136.     :returns: Sorted list of registered names.
+137. 
+138.     .. versionadded:: 4.4.0
+139.     """
+140.     if fullpaths:
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 45s</sub>
+
+### 💬 Copilot
+
+The patch is in. I’m checking the registry-focused tests now, then I’ll inspect the final diff.
+
+---
+
+<sub>⏱️ 1m 45s</sub>
+
+### ✅ `bash`
+
+**Run registry test file**
+
+$ docker exec bugbash-8f38fc5c bash -lc "cd /repo && python3 -m pytest tests/test_registry.py -xvs"
+
+<details>
+<summary>18 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 10 items
+
+tests/test_registry.py::test_serializer_has_class_registry PASSED
+tests/test_registry.py::test_register_class_meta_option PASSED
+tests/test_registry.py::test_serializer_class_registry_register_same_classname_different_module PASSED
+tests/test_registry.py::test_serializer_class_registry_override_if_same_classname_same_module PASSED
+tests/test_registry.py::test_two_way_nesting PASSED
+tests/test_registry.py::test_nesting_with_class_name_many PASSED
+tests/test_registry.py::test_invalid_class_name_in_nested_field_raises_error PASSED
+tests/test_registry.py::test_multiple_classes_with_same_name_raises_error PASSED
+tests/test_registry.py::test_multiple_classes_with_all PASSED
+tests/test_registry.py::test_can_use_full_module_path_to_class PASSED
+
+============================== 10 passed in 0.02s ==============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 50s</sub>
+
+### ✅ `bash`
+
+**Run requested registry tests**
+
+$ docker exec bugbash-8f38fc5c bash -lc "cd /repo && python3 -m pytest tests/test_registry.py::test_register_class_meta_option tests/test_registry.py::test_serializer_has_class_registry -xvs"
+
+<details>
+<summary>10 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 2 items
+
+tests/test_registry.py::test_register_class_meta_option PASSED
+tests/test_registry.py::test_serializer_has_class_registry PASSED
+
+============================== 2 passed in 0.01s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 50s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ git --no-pager diff -- src/marshmallow/class_registry.py
+
+<details>
+<summary>79 lines</summary>
+
+```diff
+diff --git a/src/marshmallow/class_registry.py b/src/marshmallow/class_registry.py
+index c4a42fb..41a4903 100644
+--- a/src/marshmallow/class_registry.py
++++ b/src/marshmallow/class_registry.py
+@@ -27,6 +27,16 @@ if typing.TYPE_CHECKING:
+ _registry = {}  # type: dict[str, list[SchemaType]]
+ 
+ 
++def _get_fullpaths(classname: str, cls: SchemaType) -> tuple[str, ...]:
++    module = cls.__module__
++    fullpath = f"{module}.{classname}"
++    qualname = getattr(cls, "__qualname__", classname)
++    qualified_fullpath = f"{module}.{qualname}"
++    if qualified_fullpath == fullpath:
++        return (fullpath,)
++    return fullpath, qualified_fullpath
++
++
+ def register(classname: str, cls: SchemaType) -> None:
+     """Add a class to the registry of serializer classes. When a class is
+     registered, an entry for both its classname and its full, module-qualified
+@@ -48,10 +58,6 @@ def register(classname: str, cls: SchemaType) -> None:
+     """
+     # Module where the class is located
+     module = cls.__module__
+-    # Full module path to the class using qualified name for better
+-    # disambiguation of classes defined in nested scopes
+-    qualname = getattr(cls, "__qualname__", classname)
+-    fullpath = f"{module}.{qualname}"
+     # If the class is already registered; need to check if the entries are
+     # in the same module as cls to avoid having multiple instances of the same
+     # class in the registry
+@@ -62,12 +68,14 @@ def register(classname: str, cls: SchemaType) -> None:
+     elif classname not in _registry:
+         _registry[classname] = [cls]
+ 
+-    # Also register the full path
+-    if fullpath not in _registry:
+-        _registry.setdefault(fullpath, []).append(cls)
+-    else:
+-        # If fullpath does exist, replace existing entry
+-        _registry[fullpath] = [cls]
++    # Also register the full path. The historical public lookup path uses the
++    # class name, while the qualified name keeps nested-scope classes addressable.
++    for fullpath in _get_fullpaths(classname, cls):
++        if fullpath not in _registry:
++            _registry.setdefault(fullpath, []).append(cls)
++        else:
++            # If fullpath does exist, replace existing entry
++            _registry[fullpath] = [cls]
+ 
+ 
+ def unregister(classname: str) -> None:
+@@ -92,20 +100,21 @@ def unregister(classname: str) -> None:
+ 
+     # If classname is a fullpath (contains dot), also clean up the short name entry
+     if "." in classname:
+-        short_name = classname.rsplit(".", 1)[1]
+-        if short_name in _registry:
+-            _registry[short_name] = [
+-                cls for cls in _registry[short_name]
+-                if f"{cls.__module__}.{getattr(cls, '__qualname__', short_name)}" != classname
+-            ]
+-            if not _registry[short_name]:
+-                del _registry[short_name]
++        for cls in classes:
++            short_name = cls.__name__
++            if short_name in _registry:
++                _registry[short_name] = [
++                    each for each in _registry[short_name] if each is not cls
++                ]
++                if not _registry[short_name]:
++                    del _registry[short_name]
++            for fullpath in _get_fullpaths(short_name, cls):
++                _registry.pop(fullpath, None)
+     else:
+         # Removing by short name: also remove all corresponding fullpath entries
+         for cls in classes:
+-            qualname = getattr(cls, "__qualname__", classname)
+-            fullpath = f"{cls.__module__}.{qualname}"
+-            _registry.pop(fullpath, None)
++            for fullpath in _get_fullpaths(classname, cls):
++                _registry.pop(fullpath, None)
+ 
+ 
+ def is_registered(classname: str) -> bool:
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 55s</sub>
+
+### 💬 Copilot
+
+The regression is fixed. I’m grabbing the final repo diff exactly as requested so the patch is fully captured.
+
+---
+
+<sub>⏱️ 1m 55s</sub>
+
+### ✅ `bash`
+
+**Show final repository diff**
+
+$ cd /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_gpt-5.4_1p8q9tyq/repo && git --no-pager diff
+
+<details>
+<summary>79 lines</summary>
+
+```diff
+diff --git a/src/marshmallow/class_registry.py b/src/marshmallow/class_registry.py
+index c4a42fb..41a4903 100644
+--- a/src/marshmallow/class_registry.py
++++ b/src/marshmallow/class_registry.py
+@@ -27,6 +27,16 @@ if typing.TYPE_CHECKING:
+ _registry = {}  # type: dict[str, list[SchemaType]]
+ 
+ 
++def _get_fullpaths(classname: str, cls: SchemaType) -> tuple[str, ...]:
++    module = cls.__module__
++    fullpath = f"{module}.{classname}"
++    qualname = getattr(cls, "__qualname__", classname)
++    qualified_fullpath = f"{module}.{qualname}"
++    if qualified_fullpath == fullpath:
++        return (fullpath,)
++    return fullpath, qualified_fullpath
++
++
+ def register(classname: str, cls: SchemaType) -> None:
+     """Add a class to the registry of serializer classes. When a class is
+     registered, an entry for both its classname and its full, module-qualified
+@@ -48,10 +58,6 @@ def register(classname: str, cls: SchemaType) -> None:
+     """
+     # Module where the class is located
+     module = cls.__module__
+-    # Full module path to the class using qualified name for better
+-    # disambiguation of classes defined in nested scopes
+-    qualname = getattr(cls, "__qualname__", classname)
+-    fullpath = f"{module}.{qualname}"
+     # If the class is already registered; need to check if the entries are
+     # in the same module as cls to avoid having multiple instances of the same
+     # class in the registry
+@@ -62,12 +68,14 @@ def register(classname: str, cls: SchemaType) -> None:
+     elif classname not in _registry:
+         _registry[classname] = [cls]
+ 
+-    # Also register the full path
+-    if fullpath not in _registry:
+-        _registry.setdefault(fullpath, []).append(cls)
+-    else:
+-        # If fullpath does exist, replace existing entry
+-        _registry[fullpath] = [cls]
++    # Also register the full path. The historical public lookup path uses the
++    # class name, while the qualified name keeps nested-scope classes addressable.
++    for fullpath in _get_fullpaths(classname, cls):
++        if fullpath not in _registry:
++            _registry.setdefault(fullpath, []).append(cls)
++        else:
++            # If fullpath does exist, replace existing entry
++            _registry[fullpath] = [cls]
+ 
+ 
+ def unregister(classname: str) -> None:
+@@ -92,20 +100,21 @@ def unregister(classname: str) -> None:
+ 
+     # If classname is a fullpath (contains dot), also clean up the short name entry
+     if "." in classname:
+-        short_name = classname.rsplit(".", 1)[1]
+-        if short_name in _registry:
+-            _registry[short_name] = [
+-                cls for cls in _registry[short_name]
+-                if f"{cls.__module__}.{getattr(cls, '__qualname__', short_name)}" != classname
+-            ]
+-            if not _registry[short_name]:
+-                del _registry[short_name]
++        for cls in classes:
++            short_name = cls.__name__
++            if short_name in _registry:
++                _registry[short_name] = [
++                    each for each in _registry[short_name] if each is not cls
++                ]
++                if not _registry[short_name]:
++                    del _registry[short_name]
++            for fullpath in _get_fullpaths(short_name, cls):
++                _registry.pop(fullpath, None)
+     else:
+         # Removing by short name: also remove all corresponding fullpath entries
+         for cls in classes:
+-            qualname = getattr(cls, "__qualname__", classname)
+-            fullpath = f"{cls.__module__}.{qualname}"
+-            _registry.pop(fullpath, None)
++            for fullpath in _get_fullpaths(classname, cls):
++                _registry.pop(fullpath, None)
+ 
+ 
+ def is_registered(classname: str) -> bool:
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 1s</sub>
+
+### 💬 Copilot
+
+Fixed `Nested` full-path schema lookup for function-scoped schemas by restoring the historical registry key format `module.ClassName` while still keeping a `module.__qualname__` alias for nested-scope disambiguation.
+
+The change is in `src/marshmallow/class_registry.py`: registration now stores both full-path forms when they differ, and unregister removes both aliases consistently. `tests/test_registry.py` passes, including the two requested cases and the full registry test file.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
