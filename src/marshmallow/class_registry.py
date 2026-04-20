@@ -48,10 +48,11 @@ def register(classname: str, cls: SchemaType) -> None:
     """
     # Module where the class is located
     module = cls.__module__
-    # Full module path to the class using qualified name for better
-    # disambiguation of classes defined in nested scopes
-    qualname = getattr(cls, "__qualname__", classname)
-    fullpath = f"{module}.{qualname}"
+    # Full module path to the class using the short classname so that
+    # lookups like "myapp.schemas.AddressSchema" work regardless of
+    # whether the class was defined in a nested scope (where __qualname__
+    # would include enclosing scope names like "func.<locals>.Cls").
+    fullpath = f"{module}.{classname}"
     # If the class is already registered; need to check if the entries are
     # in the same module as cls to avoid having multiple instances of the same
     # class in the registry
