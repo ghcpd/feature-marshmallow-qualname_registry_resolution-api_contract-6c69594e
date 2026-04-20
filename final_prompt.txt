@@ -1,0 +1,67 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: marshmallow-code/marshmallow
+- Local repo: /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_claude-sonnet-4.6_6dqr3ruo/repo  (read & edit files here)
+- Docker container: bugbash-d2824cea  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Schema lookup by full dotted path broken after upgrade
+
+After upgrading marshmallow to the latest version, referencing schemas by their full module-qualified path (e.g. `"myapp.schemas.UserSchema"`) in `Nested` fields stopped working. I get an error saying the class was not found.
+
+Using just the short class name like `"UserSchema"` still works fine, but the fully-qualified dotted path that we've been using for disambiguation across modules no longer resolves.
+
+The strange thing is it seems to only affect schemas that are created inside functions or factory methods — schemas defined at the top level of a module still seem to resolve by their full path. We have a pattern where we generate schemas dynamically inside setup functions and then reference them by full path elsewhere, and all of those are now broken.
+
+Here's roughly what we do:
+
+```python
+from marshmallow import Schema, fields
+
+def create_schemas():
+    class AddressSchema(Schema):
+        street = fields.Str()
+    return AddressSchema
+
+AddressSchema = create_schemas()
+
+# Later, in another module:
+class PersonSchema(Schema):
+    address = fields.Nested("myapp.schemas.AddressSchema")
+```
+
+This used to work — the nested reference would find AddressSchema by its full path. Now it throws a registry error saying the class can't be found.
+
+I'm wondering if this might be related to some Python version difference? We recently moved from 3.11 to 3.12 around the same time as the marshmallow upgrade. Or maybe some internal caching issue? I've tried clearing `.pyc` files and `__pycache__` directories but no luck.
+
+This is blocking our deployment because a lot of our schema wiring relies on full-path references for clarity.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-d2824cea bash -c "cd /repo && pip install -e '.[dev]'"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_claude-sonnet-4.6_6dqr3ruo/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-d2824cea bash -c "cd /repo && python3 -m pytest tests/test_registry.py::test_register_class_meta_option tests/test_registry.py::test_serializer_has_class_registry -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_claude-sonnet-4.6_6dqr3ruo/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_claude-sonnet-4.6_6dqr3ruo/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-d2824cea bash -c "cd /repo && python3 -m pytest tests/test_registry.py::test_register_class_meta_option tests/test_registry.py::test_serializer_has_class_registry -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-marshmallow-qualname_registry_resolution-api_contract-6c69594e_claude-sonnet-4.6_6dqr3ruo/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
