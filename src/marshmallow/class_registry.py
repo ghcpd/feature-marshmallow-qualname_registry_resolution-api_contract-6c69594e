@@ -69,6 +69,17 @@ def register(classname: str, cls: SchemaType) -> None:
         # If fullpath does exist, replace existing entry
         _registry[fullpath] = [cls]
 
+    # Also register the simple module.classname path for classes defined in
+    # nested scopes (where __qualname__ differs from __name__, e.g. local classes
+    # inside functions). This ensures "myapp.schemas.AddressSchema" resolves even
+    # when the class was defined inside a function.
+    simple_fullpath = f"{module}.{classname}"
+    if simple_fullpath != fullpath:
+        if simple_fullpath not in _registry:
+            _registry.setdefault(simple_fullpath, []).append(cls)
+        else:
+            _registry[simple_fullpath] = [cls]
+
 
 def unregister(classname: str) -> None:
     """Remove a class from the registry by its classname or full module-qualified path.
